@@ -55,7 +55,7 @@ describe('<mdcu-launcher>', () => {
     await loaded(el)
     expect(el.source).toBe('remote')
     expect(shadow(el).querySelectorAll('.tile')).toHaveLength(1)
-    expect(shadow(el).querySelector('.title')?.textContent).toBe('Hosted')
+    expect(shadow(el).querySelector('.title')?.firstChild?.textContent).toBe('Hosted')
   })
 
   it('opens and closes from the trigger and Escape', () => {
@@ -76,7 +76,7 @@ describe('<mdcu-launcher>', () => {
     const el = mount({ src: '' })
     const trigger = shadow(el).querySelector('.trigger')!
     expect(trigger.classList.contains('badge')).toBe(true)
-    expect(trigger.querySelector('.badge-text')?.textContent).toBe(BUNDLED_MANIFEST.title)
+    expect(trigger.querySelector('.badge-full')?.textContent).toBe(BUNDLED_MANIFEST.title)
     expect(trigger.getAttribute('aria-label')).toBe(`${BUNDLED_MANIFEST.title} services`)
   })
 

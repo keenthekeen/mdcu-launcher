@@ -21,7 +21,7 @@ function cssColor(c: string | undefined, fallback: string): string {
 
 /** Abbreviated badge text for medium screens, e.g. "MDCU Academic Affairs" -> "MDCU Acad". */
 function shortTitle(title: string): string {
-  const [first, second] = title.split(/\s+/)
+  const [first = title, second] = title.split(/\s+/)
   return second ? `${first} ${second.slice(0, 4)}` : first
 }
 
