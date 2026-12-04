@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "title": "MDCU Academic Affairs",
+  "subtitle": "ฝ่ายวิชาการ คณะแพทยศาสตร์ จุฬาลงกรณ์มหาวิทยาลัย",
+  "groups": [
+    {
+      "id": "precede",
+      "label": "Precede",
+      "color": "amber"
+    }
+  ],
+  "services": [
+    {
+      "id": "precede",
+      "group": "precede",
+      "name": "Course Management",
+      "url": "https://precede.aa.md.chula.ac.th/faculty",
+      "description": "Set up course evaluations and group discussion and practical exam assessment forms.",
+      "icon": "clipboard",
+      "color": "amber"
+    },
+    {
+      "id": "feedback",
+      "group": "precede",
+      "name": "Exam Feedback",
+      "url": "https://examfeedback.md.chula.ac.th",
+      "description": "Examination results and reflection forms.",
+      "icon": "chart",
+      "color": "amber"
+    },
+    {
+      "id": "coi",
+      "group": "precede",
+      "name": "COI Declaration",
+      "url": "https://precede.aa.md.chula.ac.th/coi-declare",
+      "description": "Conflict-of-interest (COI) declaration form.",
+      "icon": "chart",
+      "color": "amber"
+    },
+    {
+      "id": "coop",
+      "name": "Coop",
+      "url": "https://coop.aa.md.chula.ac.th",
+      "description": "Monitor student progression: enrollments, exam results and personal information. For registrar staff, mentors and the remediation team.",
+      "icon": "users",
+      "color": "pink"
+    },
+    {
+      "id": "rollcall",
+      "name": "Rollcall",
+      "url": "https://rollcall.aa.md.chula.ac.th",
+      "description": "Attendance check by QR code, with a realtime student dashboard.",
+      "icon": "qr",
+      "color": "DarkTurquoise"
+    },
+    {
+      "id": "eiss",
+      "name": "EISS",
+      "url": "https://eiss.aa.md.chula.ac.th",
+      "description": "Item-based standard setting (Angoff and Ebel). Upload items, assign raters and compute the MPL.",
+      "icon": "scale",
+      "color": "indigo"
+    },
+    {
+      "id": "ttbl",
+      "name": "tTBL",
+      "url": "https://ttbl.aa.md.chula.ac.th",
+      "description": "Interactive team readiness assurance tests (t-RAT) for team-based learning.",
+      "icon": "team",
+      "color": "green"
+    },
+    {
+      "id": "kb",
+      "name": "Knowledge Base",
+      "url": "https://kb.aa.md.chula.ac.th",
+      "description": "Manuals for the web apps and Academic Affairs procedures.",
+      "icon": "book",
+      "color": "slate"
+    }
+  ]
+}

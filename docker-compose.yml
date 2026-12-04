@@ -1,0 +1,23 @@
+# Expect environment variables: DOMAIN (e.g. launcher.aa.md.chula.ac.th)
+services:
+  launcher:
+    build: .
+    restart: unless-stopped
+    networks:
+      - web
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.middlewares.launcher-redirect.redirectscheme.scheme=https"
+      - "traefik.http.middlewares.launcher-redirect.redirectscheme.permanent=true"
+      - "traefik.http.routers.launcher-http.middlewares=launcher-redirect"
+      - "traefik.http.routers.launcher-http.rule=Host(`${DOMAIN}`)"
+      - "traefik.http.routers.launcher-http.entrypoints=web"
+      - "traefik.http.routers.launcher-https.rule=Host(`${DOMAIN}`)"
+      - "traefik.http.routers.launcher-https.entrypoints=websecure"
+      - "traefik.http.routers.launcher-https.tls.certresolver=myresolver"
+      - "traefik.http.routers.launcher-https.middlewares=addSecurityHeaders@file"
+      - "traefik.http.services.launcher-https.loadbalancer.server.port=80"
+
+networks:
+  web:
+    external: true

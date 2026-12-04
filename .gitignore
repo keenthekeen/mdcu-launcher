@@ -1,0 +1,8 @@
+node_modules
+dist
+dist-site
+coverage
+*.log
+*.tgz
+.DS_Store
+.idea

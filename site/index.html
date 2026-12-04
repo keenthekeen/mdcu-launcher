@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MDCU Launcher Test Page</title>
+  <meta name="description" content="Try the mdcu-launcher web component in a mock host app.">
+  <link rel="stylesheet" href="./harness.css">
+  <script type="module" src="./harness.ts"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="intro">
+    <h1>MDCU Academic Affairs launcher</h1>
+    <p>Test page for the <code>&lt;mdcu-launcher&gt;</code> web component. The mock app below is an iframe, so phone width and fixed positioning behave as they do on a real host site. Hosted list: <a href="./services.json">services.json</a> · script for pages without a bundler: <a href="./mdcu-launcher.js">mdcu-launcher.js</a>.</p>
+  </header>
+
+  <div class="toolbar">
+    <label class="field">You are on
+      <select id="site">
+        <option value="precede">Precede (Assessment)</option>
+        <option value="feedback">Precede (Exam Feedback)</option>
+        <option value="coop">Coop</option>
+        <option value="rollcall">Rollcall</option>
+        <option value="eiss">EISS</option>
+        <option value="ttbl">tTBL</option>
+        <option value="kb">Knowledge Base</option>
+        <option value="other">A site not in the list</option>
+      </select>
+    </label>
+    <label class="field">Data
+      <select id="src">
+        <option value="hosted">Hosted services.json (this site)</option>
+        <option value="production">Production URL (package default)</option>
+        <option value="broken">Broken URL (falls back)</option>
+        <option value="bundled">Bundled only (no request)</option>
+      </select>
+    </label>
+    <label class="field">Theme
+      <select id="theme">
+        <option value="auto">Auto</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+    <label class="switch"><input type="checkbox" id="phone"> Phone width</label>
+    <button class="btn" type="button" id="reload" title="Reload the mock app to see the HTTP cache at work">Reload app</button>
+  </div>
+
+  <div class="stage">
+    <div class="window" id="window">
+      <div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url" id="url"></div></div>
+      <iframe id="frame" title="Mock host app with the launcher"></iframe>
+    </div>
+  </div>
+
+  <div class="status" id="status" role="status">Loading…</div>
+
+  <section class="cols">
+    <div class="note">
+      <h2>Embed this configuration</h2>
+      <pre><code id="snippet"></code></pre>
+      <button class="btn" type="button" id="copy">Copy</button>
+    </div>
+    <div class="note">
+      <h2>What to check</h2>
+      <ul>
+        <li><kbd>Tab</kbd> to the launcher, <kbd>Enter</kbd> opens it, arrow keys move between services, <kbd>Esc</kbd> closes.</li>
+        <li>“Broken URL” must still show every service, from the bundled list.</li>
+        <li>Open DevTools → Network on the iframe and press <b>Reload app</b>: services.json should come from the disk cache.</li>
+        <li>Clicking a service only reports where it would go.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="notes">
+    <div class="note verdict"><h2>Brand badge (option A)</h2><p>The brand is visible on every site, and the text hides on phones.</p></div>
+    <div class="note"><h2>Good for</h2><ul>
+      <li>Tells users these sites belong together, even before they open it</li>
+      <li>Easy to find for staff who don't know the waffle convention</li>
+      <li>Fits next to the user menu in Precede's existing nav</li>
+    </ul></div>
+    <div class="note"><h2>Watch out for</h2><ul>
+      <li>Takes about 200px of header width; the text hides below 560px</li>
+      <li>Needs a header, so eiss needs a new default layout</li>
+    </ul></div>
+  </section>
+</div>
+</body>
+</html>
