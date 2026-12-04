@@ -1,6 +1,6 @@
 {
   "name": "@keenthekeen/mdcu-launcher",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Shared service launcher (<mdcu-launcher> web component) for MDCU Academic Affairs web apps.",
   "keywords": [
     "web-component",
