@@ -11,6 +11,12 @@
     "mdcu"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/keenthekeen/mdcu-launcher.git"
+  },
+  "homepage": "https://github.com/keenthekeen/mdcu-launcher#readme",
+  "bugs": "https://github.com/keenthekeen/mdcu-launcher/issues",
   "author": "Siwat T. <keen@keendev.net>",
   "type": "module",
   "exports": {
