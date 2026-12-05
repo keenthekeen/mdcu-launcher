@@ -193,7 +193,7 @@ Each file is the only copy of its list. Both are bundled into the package as fal
     "name": "Assessment",
     "url": "https://precede.aa.md.chula.ac.th",
     "description": "…",
-    "icon": "clipboard",              // clipboard, chart, check, scale, users, qr, team, book, calendar, globe, video, receipt, app
+    "icon": "clipboard",              // clipboard, chart, check, scale, bell, users, qr, team, book, calendar, globe, video, receipt, app
     "color": "indigo"                 // indigo, teal, amber, pink, green, slate, or any CSS color
   }]
 }

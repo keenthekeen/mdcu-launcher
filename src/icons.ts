@@ -7,6 +7,7 @@ export const SERVICE_ICONS: Record<string, string> = {
   chart: stroke('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
   check: stroke('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/>'),
   scale: stroke('<path d="M12 3v18M7 21h10M5 7h14"/><path d="M5 7l-3 7a3 3 0 006 0zM19 7l-3 7a3 3 0 006 0z"/>'),
+  bell: stroke('<path d="M2 19.5c4 0 5.5-13.5 10-13.5s6 13.5 10 13.5"/><path d="M10 3v18" stroke-width="2.6"/>'),
   users: stroke('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 010 6.4M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/>'),
   qr: stroke('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h3M20 18v3"/>'),
   team: stroke('<path d="M4 5h11a2 2 0 012 2v6a2 2 0 01-2 2H9l-4 3v-3H4a2 2 0 01-2-2V7a2 2 0 012-2z"/><path d="M6.5 10l2 2 3.5-4"/><path d="M19 9h1a2 2 0 012 2v5a2 2 0 01-2 2h-1v3l-3-3h-3"/>'),

@@ -35,7 +35,7 @@
       "name": "COI Declaration",
       "url": "https://precede.aa.md.chula.ac.th/coi-declare",
       "description": "Conflict-of-interest (COI) declaration form.",
-      "icon": "chart",
+      "icon": "check",
       "color": "amber"
     },
     {
@@ -59,7 +59,7 @@
       "name": "EISS",
       "url": "https://eiss.aa.md.chula.ac.th",
       "description": "Item-based standard setting (Angoff and Ebel). Upload items, assign raters and compute the MPL.",
-      "icon": "scale",
+      "icon": "bell",
       "color": "indigo"
     },
     {
