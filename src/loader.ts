@@ -1,7 +1,18 @@
-import { BUNDLED_MANIFEST, parseManifest, type LauncherManifest } from './manifest'
+import { bundledManifest, parseManifest, type LauncherAudience, type LauncherManifest } from './manifest'
 
-/** Where the hosted list lives. Override per element with the `src` attribute. */
+/** Where the hosted staff list lives. Override per element with the `src` attribute. */
 export const DEFAULT_SERVICES_URL = 'https://launcher.aa.md.chula.ac.th/services.json'
+
+/** Where the hosted student list lives. */
+export const DEFAULT_STUDENT_SERVICES_URL = 'https://launcher.aa.md.chula.ac.th/services-student.json'
+
+/** The faculty logo shown as the student menu's badge. Override per element with the `logo` attribute. */
+export const DEFAULT_LOGO_URL = 'https://launcher.aa.md.chula.ac.th/mdcu.webp'
+
+/** The hosted list URL for an audience. */
+export function defaultServicesUrl(audience: LauncherAudience = 'staff'): string {
+  return audience === 'student' ? DEFAULT_STUDENT_SERVICES_URL : DEFAULT_SERVICES_URL
+}
 
 export type ManifestSource = 'remote' | 'bundled'
 
@@ -16,10 +27,12 @@ export interface LoadOptions {
   /** Give up and use the bundled list after this many milliseconds. Default 5000. */
   timeout?: number
   fetch?: typeof globalThis.fetch
+  /** Which list to use: picks the default URL and the bundled fallback. Default 'staff'. */
+  audience?: LauncherAudience
 }
 
-// One request per URL per page. Several launchers on a page, or SPA navigations
-// that remount the element, share the same promise.
+// One request per URL (and audience, which sets the fallback) per page. Several
+// launchers on a page, or SPA navigations that remount the element, share the same promise.
 const inflight = new Map<string, Promise<ManifestResult>>()
 
 /**
@@ -27,14 +40,17 @@ const inflight = new Map<string, Promise<ManifestResult>>()
  * the browser's default cache mode, so the server's Cache-Control and ETag
  * decide whether the network is touched at all. Any failure (network, CORS,
  * HTTP status, timeout, bad JSON, invalid shape) resolves to the bundled list;
- * this never rejects.
+ * this never rejects. When `src` is omitted, the audience's hosted list is used.
  */
-export function loadManifest(src: string = DEFAULT_SERVICES_URL, options: LoadOptions = {}): Promise<ManifestResult> {
-  if (!src) return Promise.resolve({ manifest: BUNDLED_MANIFEST, source: 'bundled' })
-  let p = inflight.get(src)
+export function loadManifest(src?: string, options: LoadOptions = {}): Promise<ManifestResult> {
+  const audience = options.audience ?? 'staff'
+  if (src === undefined) src = defaultServicesUrl(audience)
+  if (!src) return Promise.resolve({ manifest: bundledManifest(audience), source: 'bundled' })
+  const key = `${audience} ${src}`
+  let p = inflight.get(key)
   if (!p) {
-    p = fetchManifest(src, options)
-    inflight.set(src, p)
+    p = fetchManifest(src, options, audience)
+    inflight.set(key, p)
   }
   return p
 }
@@ -44,8 +60,8 @@ export function clearManifestCache(): void {
   inflight.clear()
 }
 
-async function fetchManifest(src: string, { timeout = 5000, fetch = globalThis.fetch }: LoadOptions): Promise<ManifestResult> {
-  const fallback = (error: string): ManifestResult => ({ manifest: BUNDLED_MANIFEST, source: 'bundled', error })
+async function fetchManifest(src: string, { timeout = 5000, fetch = globalThis.fetch }: LoadOptions, audience: LauncherAudience): Promise<ManifestResult> {
+  const fallback = (error: string): ManifestResult => ({ manifest: bundledManifest(audience), source: 'bundled', error })
   if (typeof fetch !== 'function') return fallback('fetch is not available')
 
   const ctrl = typeof AbortController === 'function' ? new AbortController() : undefined

@@ -1,6 +1,6 @@
 import { serviceIcon, UI_ICONS } from './icons'
-import { DEFAULT_SERVICES_URL, loadManifest, type ManifestResult, type ManifestSource } from './loader'
-import { BUNDLED_MANIFEST, type LauncherManifest, type LauncherService } from './manifest'
+import { DEFAULT_LOGO_URL, defaultServicesUrl, loadManifest, type ManifestResult, type ManifestSource } from './loader'
+import { BUNDLED_MANIFEST, bundledManifest, toAudience, type LauncherAudience, type LauncherManifest, type LauncherService } from './manifest'
 import { STYLES } from './styles'
 
 export interface LauncherToggleDetail { open: boolean }
@@ -25,6 +25,10 @@ function shortTitle(title: string): string {
   return second ? `${first} ${second.slice(0, 4)}` : first
 }
 
+// Logo URLs that failed to load on this page, so every launcher (and every re-render,
+// e.g. after SPA navigation) goes straight to the text badge instead of retrying.
+const failedLogos = new Set<string>()
+
 function hostOf(url: string): string {
   try { return new URL(url).host } catch { return url }
 }
@@ -37,16 +41,19 @@ const Base = (typeof HTMLElement === 'undefined' ? class {} : HTMLElement) as ty
  * `<mdcu-launcher>`: a menu of MDCU Academic Affairs services, opened from a brand badge.
  *
  * Attributes:
+ * - `audience` staff | student: which service list to show; when missing (or unknown), only the badge shows, with no menu
  * - `current`  id of the service this page belongs to; auto-detected from the hostname when omitted
- * - `src`      URL of services.json; an empty value skips the request and uses the bundled list
+ * - `src`      URL of the list; defaults to the audience's hosted list, and an empty value skips the request and uses the bundled list
  * - `align`    end (default) | start: which edge of the badge the panel lines up with
  * - `theme`    auto (default) | light | dark
  * - `target`   link target for services; defaults to _blank (new tab)
+ * - `logo`     image shown instead of the text badge for the student menu; defaults to the hosted faculty logo,
+ *              and an empty value keeps the text badge. If the image fails to load, the text badge shows.
  *
  * Events: `mdcu-launcher-load`, `mdcu-launcher-toggle`, and the cancelable `mdcu-launcher-select`.
  */
 export class MdcuLauncherElement extends Base {
-  static readonly observedAttributes = ['current', 'src', 'align', 'theme', 'target']
+  static readonly observedAttributes = ['audience', 'current', 'src', 'align', 'theme', 'target', 'logo']
 
   #root: ShadowRoot
   #manifest: LauncherManifest = BUNDLED_MANIFEST
@@ -54,8 +61,9 @@ export class MdcuLauncherElement extends Base {
   #loadError: string | undefined
   #loadToken = 0
   #open = false
-  #trigger!: HTMLButtonElement
-  #panel!: HTMLElement
+  #trigger!: HTMLElement
+  /** Null when there is no menu (no `audience`). */
+  #panel: HTMLElement | null = null
   #rendered = false
 
   constructor() {
@@ -72,6 +80,8 @@ export class MdcuLauncherElement extends Base {
   /** Why the hosted list was not used, if a fetch failed. */
   get loadError(): string | undefined { return this.#loadError }
   get isOpen(): boolean { return this.#open }
+  /** Which list this element shows, from the `audience` attribute; null means badge only, no menu. */
+  get audience(): LauncherAudience | null { return toAudience(this.getAttribute('audience')) }
 
   /** The service for the current page, from `current` or the page hostname. */
   get currentService(): LauncherService | undefined {
@@ -91,7 +101,13 @@ export class MdcuLauncherElement extends Base {
   // ---------- lifecycle ----------
 
   connectedCallback(): void {
-    if (!this.#rendered) this.#render()
+    if (!this.#rendered) {
+      // Attributes are only known now (not in the constructor), so pick the right fallback before the first paint.
+      this.#manifest = bundledManifest(this.audience ?? 'staff')
+      this.#render()
+      this.#bind()
+      this.#rendered = true
+    }
     this.#load()
   }
 
@@ -102,7 +118,24 @@ export class MdcuLauncherElement extends Base {
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
     if (!this.#rendered || oldValue === newValue) return
     if (name === 'src') { this.#load(); return }
+    if (name === 'audience') {
+      const audience = this.audience
+      if (toAudience(oldValue) === audience) return
+      // Start over with the new audience's bundled list (or the bare badge), then load its hosted list.
+      this.#setOpen(false, false)
+      this.#manifest = bundledManifest(audience ?? 'staff')
+      this.#source = 'bundled'
+      this.#loadError = undefined
+      this.#render()
+      this.#load()
+      return
+    }
     if (name === 'theme') return // pure CSS
+    if (name === 'logo') {
+      this.#renderTrigger()
+      if (this.#open) this.#position()
+      return
+    }
     // current, target and align only affect the panel
     this.#renderPanel()
     if (this.#open) this.#position()
@@ -111,9 +144,11 @@ export class MdcuLauncherElement extends Base {
   // ---------- data ----------
 
   #load(): void {
-    const src = this.hasAttribute('src') ? this.getAttribute('src')! : DEFAULT_SERVICES_URL
-    const token = ++this.#loadToken
-    loadManifest(src).then(result => {
+    const token = ++this.#loadToken // also drops a pending load when the menu goes away
+    const audience = this.audience
+    if (!audience) return // badge only: the title comes from the bundled list, no request
+    const src = this.hasAttribute('src') ? this.getAttribute('src')! : defaultServicesUrl(audience)
+    loadManifest(src, { audience }).then(result => {
       if (token !== this.#loadToken) return
       this.#apply(result)
     })
@@ -137,29 +172,59 @@ export class MdcuLauncherElement extends Base {
 
   // ---------- rendering ----------
 
+  /** Builds the shadow DOM: a button and panel with an audience, or a static badge without one. */
   #render(): void {
-    this.#root.innerHTML = `<style>${STYLES}</style><button class="trigger" type="button" part="trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="panel"></button><div class="panel" id="panel" part="panel" role="dialog" hidden></div>`
+    this.#root.innerHTML = this.audience
+      ? `<style>${STYLES}</style><button class="trigger" type="button" part="trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="panel"></button><div class="panel" id="panel" part="panel" role="dialog" hidden></div>`
+      : `<style>${STYLES}</style><span class="trigger" part="trigger"></span>`
     this.#trigger = this.#root.querySelector('.trigger')!
-    this.#panel = this.#root.querySelector('.panel')!
-    if ('popover' in this.#panel) this.#panel.popover = 'manual'
+    this.#panel = this.#root.querySelector<HTMLElement>('.panel')
+    if (this.#panel && 'popover' in this.#panel) this.#panel.popover = 'manual'
     this.#renderTrigger()
     this.#renderPanel()
-    this.#bind()
-    this.#rendered = true
+  }
+
+  /** The logo to try for this element, or '' for the text badge. Only the student menu uses one. */
+  #logoUrl(): string {
+    if (this.audience !== 'student') return ''
+    return this.getAttribute('logo') ?? DEFAULT_LOGO_URL
   }
 
   #renderTrigger(): void {
     const t = this.#trigger
     const title = this.#manifest.title
-    const label = `${title} services`
-    t.className = 'trigger badge'
-    t.setAttribute('aria-label', label)
-    t.innerHTML = `<span class="mark">${UI_ICONS.cap}</span><span class="badge-text"><span class="badge-full">${esc(title)}</span><span class="badge-short">${esc(shortTitle(title))}</span></span>${UI_ICONS.chev}`
+    const menu = !!this.#panel
+    const logo = menu ? this.#logoUrl() : ''
+    if (logo && !failedLogos.has(logo)) {
+      // A plain <img> (no crossorigin), so it loads even where the server sends no CORS headers.
+      t.className = 'trigger logo'
+      t.setAttribute('aria-label', `${title} services`)
+      t.title = title
+      t.innerHTML = `<img src="${esc(logo)}" alt="" width="36" height="36" decoding="async">`
+      const img = t.querySelector('img')!
+      img.addEventListener('error', () => {
+        failedLogos.add(logo)
+        if (img.isConnected) {
+          this.#renderTrigger()
+          if (this.#open) this.#position()
+        }
+      }, { once: true })
+      return
+    }
+    t.removeAttribute('title')
+    t.className = menu ? 'trigger badge' : 'trigger badge static'
+    // The button needs a name for when its text hides on phones; the static badge is plain text.
+    if (menu) t.setAttribute('aria-label', `${title} services`)
+    t.innerHTML = `<span class="mark">${UI_ICONS.cap}</span><span class="badge-text"><span class="badge-full">${esc(title)}</span><span class="badge-short">${esc(shortTitle(title))}</span></span>${menu ? UI_ICONS.chev : ''}`
   }
 
   #renderPanel(): void {
+    const panel = this.#panel
+    if (!panel) return
     const m = this.#manifest
     const current = this.currentService
+    // Lists from before the `badge` field get the label for the element's audience.
+    const badge = m.badge ?? (this.audience === 'student' ? 'Student' : 'Staff')
     const target = this.getAttribute('target') ?? '_blank'
     const targetAttr = target ? ` target="${esc(target)}"${target === '_blank' ? ' rel="noopener"' : ''}` : ''
 
@@ -169,30 +234,48 @@ export class MdcuLauncherElement extends Base {
         <span class="ico">${serviceIcon(s.icon)}</span><span>${esc(s.name)}</span>
       </a>`
 
-    const blocks = m.groups
-      .map(g => {
-        const members = m.services.filter(s => s.group === g.id)
-        if (members.length === 0) return ''
-        const aria = g.note ? `${g.label}: ${g.note}` : g.label
-        return `
+    const groupBlock = (g: (typeof m.groups)[number]) => {
+      const members = m.services.filter(s => s.group === g.id)
+      if (members.length === 0) return ''
+      const aria = g.note ? `${g.label}: ${g.note}` : g.label
+      return `
           <div class="group" role="group" aria-label="${esc(aria)}" style="--gc:${esc(cssColor(g.color, 'indigo'))}">
             <div class="group-label"><b>${esc(g.label)}</b>${g.note ? `<span>${esc(g.note)}</span>` : ''}</div>
             <div class="grid">${members.map(tile).join('')}</div>
           </div>`
-      })
-      .join('')
-    const ungrouped = m.services.filter(s => !s.group)
-    const others = ungrouped.length
-      ? `<div class="grid" role="group" aria-label="${blocks ? 'Other services' : 'Services'}">${ungrouped.map(tile).join('')}</div>`
-      : ''
+    }
+    const hasGroups = m.groups.some(g => m.services.some(s => s.group === g.id))
+    const looseGrid = (run: LauncherService[]) =>
+      `<div class="grid" role="group" aria-label="${hasGroups ? 'Other services' : 'Services'}">${run.map(tile).join('')}</div>`
 
-    this.#panel.setAttribute('aria-label', `${m.title} services`)
-    this.#panel.innerHTML = `
+    // Sections follow the order of the manifest: a group appears where its first member is
+    // listed, and consecutive ungrouped services share one grid.
+    let blocks = ''
+    const emitted = new Set<string>()
+    let run: LauncherService[] = []
+    const flush = () => {
+      if (run.length) blocks += looseGrid(run)
+      run = []
+    }
+    for (const s of m.services) {
+      const g = s.group ? m.groups.find(x => x.id === s.group) : undefined
+      if (!g) {
+        run.push(s)
+      } else if (!emitted.has(g.id)) {
+        flush()
+        emitted.add(g.id)
+        blocks += groupBlock(g)
+      }
+    }
+    flush()
+
+    panel.setAttribute('aria-label', `${m.title} services`)
+    panel.innerHTML = `
       <div class="head">
         <span class="mark">${UI_ICONS.cap}</span>
-        <div><div class="title">${esc(m.title)}<span class="staff-badge">Staff</span></div>${m.subtitle ? `<div class="subtitle" lang="th">${esc(m.subtitle)}</div>` : ''}</div>
+        <div><div class="title">${esc(m.title)}${badge ? `<span class="audience-badge">${esc(badge)}</span>` : ''}</div>${m.subtitle ? `<div class="subtitle" lang="th">${esc(m.subtitle)}</div>` : ''}</div>
       </div>
-      ${blocks}${others}
+      ${blocks}
       <div class="desc" id="desc" aria-live="polite"></div>`
     this.#describe(current)
   }
@@ -207,7 +290,7 @@ export class MdcuLauncherElement extends Base {
   }
 
   #tiles(): HTMLAnchorElement[] {
-    return [...this.#panel.querySelectorAll<HTMLAnchorElement>('.tile')]
+    return this.#panel ? [...this.#panel.querySelectorAll<HTMLAnchorElement>('.tile')] : []
   }
 
   #serviceFor(el: Element | null): LauncherService | undefined {
@@ -218,10 +301,10 @@ export class MdcuLauncherElement extends Base {
   // ---------- open / close ----------
 
   #setOpen(open: boolean, moveFocus = true): void {
-    if (open === this.#open || !this.#rendered) return
+    const panel = this.#panel
+    if (open === this.#open || !this.#rendered || !panel) return
     this.#open = open
     this.#trigger.setAttribute('aria-expanded', String(open))
-    const panel = this.#panel
     if (open) {
       panel.hidden = false
       if (panel.popover && !panel.matches(':popover-open')) panel.showPopover()
@@ -248,6 +331,7 @@ export class MdcuLauncherElement extends Base {
   /** Places the panel against the trigger in viewport coordinates and keeps it on screen. */
   #position(): void {
     const panel = this.#panel
+    if (!panel) return
     const r = this.#trigger.getBoundingClientRect()
     const vw = document.documentElement.clientWidth || window.innerWidth
     const vh = window.innerHeight
@@ -308,8 +392,10 @@ export class MdcuLauncherElement extends Base {
     root.addEventListener('pointerover', describeFrom)
     root.addEventListener('focusin', describeFrom)
 
-    // Tabbing out of the panel closes it without stealing focus back.
-    this.#panel.addEventListener('focusout', e => {
+    // Tabbing out of the panel closes it without stealing focus back. Bound on the root,
+    // as the panel is rebuilt when the audience changes.
+    root.addEventListener('focusout', e => {
+      if (!this.#panel?.contains(e.target as Node)) return
       const next = (e as FocusEvent).relatedTarget as Node | null
       if (next && !root.contains(next)) this.#setOpen(false, false)
     })

@@ -2,7 +2,7 @@ import { copyFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 
-// Library build: one ES module with the bundled services.json inlined as the fallback list.
+// Library build: one ES module with both bundled lists (staff and student) inlined as fallbacks.
 // Type declarations are emitted separately by `tsc -p tsconfig.build.json`.
 export default defineConfig({
   publicDir: false,
@@ -20,7 +20,9 @@ export default defineConfig({
   plugins: [{
     name: 'copy-services-json',
     closeBundle() {
-      copyFileSync(resolve(import.meta.dirname, 'src/services.json'), resolve(import.meta.dirname, 'dist/services.json'))
+      for (const file of ['services.json', 'services-student.json']) {
+        copyFileSync(resolve(import.meta.dirname, 'src', file), resolve(import.meta.dirname, 'dist', file))
+      }
     },
   }],
 })

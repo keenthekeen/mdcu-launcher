@@ -16,7 +16,7 @@ services:
       - "traefik.http.routers.launcher-https.entrypoints=websecure"
       - "traefik.http.routers.launcher-https.tls.certresolver=myresolver"
       - "traefik.http.routers.launcher-https.middlewares=addSecurityHeaders@file"
-      - "traefik.http.services.launcher-https.loadbalancer.server.port=80"
+      - "traefik.http.services.launcher-https.loadbalancer.server.port=8080"
 
 networks:
   web:

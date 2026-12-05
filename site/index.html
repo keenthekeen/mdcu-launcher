@@ -12,7 +12,7 @@
 <div class="wrap">
   <header class="intro">
     <h1>MDCU Academic Affairs launcher</h1>
-    <p>Test page for the <code>&lt;mdcu-launcher&gt;</code> web component. The mock app below is an iframe, so phone width and fixed positioning behave as they do on a real host site. Hosted list: <a href="./services.json">services.json</a> · script for pages without a bundler: <a href="./mdcu-launcher.js">mdcu-launcher.js</a>.</p>
+    <p>Test page for the <code>&lt;mdcu-launcher&gt;</code> web component. The mock app below is an iframe, so phone width and fixed positioning behave as they do on a real host site. Hosted lists: <a href="./services.json">services.json</a> (staff), <a href="./services-student.json">services-student.json</a> (students) · script for pages without a bundler: <a href="./mdcu-launcher.js">mdcu-launcher.js</a>.</p>
   </header>
 
   <div class="toolbar">
@@ -28,9 +28,16 @@
         <option value="other">A site not in the list</option>
       </select>
     </label>
+    <label class="field">Menu for
+      <select id="audience">
+        <option value="staff">Staff</option>
+        <option value="student">Students</option>
+        <option value="none">No audience (badge only)</option>
+      </select>
+    </label>
     <label class="field">Data
       <select id="src">
-        <option value="hosted">Hosted services.json (this site)</option>
+        <option value="hosted">Hosted list (this site)</option>
         <option value="production">Production URL (package default)</option>
         <option value="broken">Broken URL (falls back)</option>
         <option value="bundled">Bundled only (no request)</option>
@@ -66,7 +73,9 @@
       <h2>What to check</h2>
       <ul>
         <li><kbd>Tab</kbd> to the launcher, <kbd>Enter</kbd> opens it, arrow keys move between services, <kbd>Esc</kbd> closes.</li>
-        <li>“Broken URL” must still show every service, from the bundled list.</li>
+        <li>“Broken URL” must still show every service, from the bundled list for the chosen audience.</li>
+        <li>“Students” shows the student list with a Student label; staff-only sites (Coop, EISS) have no tile there.</li>
+        <li>The student badge is the faculty logo; with “Broken URL” the logo fails and the text badge shows instead.</li>
         <li>Open DevTools → Network on the iframe and press <b>Reload app</b>: services.json should come from the disk cache.</li>
         <li>Clicking a service only reports where it would go.</li>
       </ul>

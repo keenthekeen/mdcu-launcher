@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../src/index'
-import { clearManifestCache, type MdcuLauncherElement } from '../src/index'
-import { BUNDLED_MANIFEST } from '../src/manifest'
+import { clearManifestCache, DEFAULT_LOGO_URL, type MdcuLauncherElement } from '../src/index'
+import { BUNDLED_MANIFEST, BUNDLED_STUDENT_MANIFEST } from '../src/manifest'
 
 function mount(attrs: Record<string, string>): MdcuLauncherElement {
   const el = document.createElement('mdcu-launcher')
@@ -30,7 +30,7 @@ describe('<mdcu-launcher>', () => {
   })
 
   it('renders the bundled list straight away and marks the current site', () => {
-    const el = mount({ src: '', current: 'rollcall' })
+    const el = mount({ audience: 'staff', src: '', current: 'rollcall' })
     const tiles = [...shadow(el).querySelectorAll('.tile')]
     expect(tiles).toHaveLength(BUNDLED_MANIFEST.services.length)
     const current = shadow(el).querySelector('[aria-current="page"]')
@@ -38,8 +38,88 @@ describe('<mdcu-launcher>', () => {
     expect(el.currentService?.id).toBe('rollcall')
   })
 
+  it('labels the staff menu', () => {
+    const el = mount({ audience: 'staff', src: '' })
+    expect(shadow(el).querySelector('.audience-badge')?.textContent).toBe('Staff')
+  })
+
+  it('shows the student list for audience="student"', async () => {
+    const el = mount({ audience: 'student', current: 'rollcall' })
+    expect(el.audience).toBe('student')
+    const ids = [...shadow(el).querySelectorAll<HTMLElement>('.tile')].map(t => t.dataset.id)
+    expect(ids).toEqual(BUNDLED_STUDENT_MANIFEST.services.map(s => s.id))
+    expect(ids).not.toContain('coop')
+    expect(shadow(el).querySelector('.audience-badge')?.textContent).toBe('Student')
+    expect(shadow(el).querySelector('[aria-current="page"]')?.getAttribute('data-id')).toBe('rollcall')
+    await loaded(el)
+    expect(fetch).toHaveBeenCalledWith('https://launcher.aa.md.chula.ac.th/services-student.json', expect.anything())
+    expect(el.manifest).toBe(BUNDLED_STUDENT_MANIFEST)
+  })
+
+  it('shows the faculty logo as the student badge', () => {
+    const el = mount({ audience: 'student', src: '' })
+    const trigger = shadow(el).querySelector<HTMLButtonElement>('button.trigger')!
+    expect(trigger.querySelector('img')?.getAttribute('src')).toBe(DEFAULT_LOGO_URL)
+    expect(trigger.querySelector('.badge-full')).toBeNull()
+    expect(trigger.getAttribute('aria-label')).toBe(`${BUNDLED_STUDENT_MANIFEST.title} services`)
+    trigger.click()
+    expect(el.isOpen).toBe(true)
+  })
+
+  it('falls back to the text badge when the logo fails, and remembers the failure', () => {
+    // Failures are remembered per URL for the page, so this test uses its own URL.
+    const logo = 'https://h/fails.png'
+    const el = mount({ audience: 'student', src: '', logo })
+    shadow(el).querySelector('img')!.dispatchEvent(new Event('error'))
+    expect(shadow(el).querySelector('img')).toBeNull()
+    expect(shadow(el).querySelector('.trigger .badge-full')?.textContent).toBe(BUNDLED_STUDENT_MANIFEST.title)
+    const again = mount({ audience: 'student', src: '', logo })
+    expect(shadow(again).querySelector('img')).toBeNull()
+    expect(shadow(again).querySelector('.trigger .badge-full')).not.toBeNull()
+  })
+
+  it.each([
+    ['the staff menu', { audience: 'staff' }],
+    ['the badge without a menu', {}],
+    ['an empty logo attribute', { audience: 'student', logo: '' }],
+  ])('uses the text badge for %s', (_name, attrs: Record<string, string>) => {
+    const el = mount({ src: '', ...attrs })
+    expect(shadow(el).querySelector('img')).toBeNull()
+    expect(shadow(el).querySelector('.trigger .badge-full')).not.toBeNull()
+  })
+
+  it('switches lists when the audience changes', async () => {
+    const el = mount({ audience: 'staff', src: '' })
+    await loaded(el)
+    el.setAttribute('audience', 'student')
+    expect(shadow(el).querySelectorAll('.tile')).toHaveLength(BUNDLED_STUDENT_MANIFEST.services.length)
+    await loaded(el)
+    el.show()
+    el.removeAttribute('audience')
+    expect(el.isOpen).toBe(false)
+    expect(shadow(el).querySelector('.panel')).toBeNull()
+    el.setAttribute('audience', 'staff')
+    expect(shadow(el).querySelectorAll('.tile')).toHaveLength(BUNDLED_MANIFEST.services.length)
+    expect(shadow(el).querySelector('.audience-badge')?.textContent).toBe('Staff')
+  })
+
+  it.each([['no'], ['an unknown']])('shows only the badge, with %s audience', async which => {
+    const el = mount(which === 'no' ? {} : { audience: 'admin' })
+    expect(el.audience).toBeNull()
+    const trigger = shadow(el).querySelector('[part="trigger"]')!
+    expect(trigger.tagName).toBe('SPAN')
+    expect(trigger.querySelector('.badge-full')?.textContent).toBe(BUNDLED_MANIFEST.title)
+    expect(trigger.querySelector('.chev')).toBeNull()
+    expect(shadow(el).querySelector('.panel')).toBeNull()
+    ;(trigger as HTMLElement).click()
+    el.show()
+    expect(el.isOpen).toBe(false)
+    await new Promise(r => setTimeout(r, 0))
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it('keeps the bundled list when the fetch fails', async () => {
-    const el = mount({ src: 'https://h/services.json' })
+    const el = mount({ audience: 'staff', src: 'https://h/services.json' })
     const e = await loaded(el)
     expect(e.detail.source).toBe('bundled')
     expect(el.source).toBe('bundled')
@@ -51,7 +131,7 @@ describe('<mdcu-launcher>', () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({
       version: 1, title: 'Hosted', services: [{ id: 'one', name: 'One', url: 'https://one.example' }],
     })))
-    const el = mount({ src: 'https://h/services.json', current: 'one' })
+    const el = mount({ audience: 'staff', src: 'https://h/services.json', current: 'one' })
     await loaded(el)
     expect(el.source).toBe('remote')
     expect(shadow(el).querySelectorAll('.tile')).toHaveLength(1)
@@ -59,7 +139,7 @@ describe('<mdcu-launcher>', () => {
   })
 
   it('opens and closes from the trigger and Escape', () => {
-    const el = mount({ src: '' })
+    const el = mount({ audience: 'staff', src: '' })
     const trigger = shadow(el).querySelector<HTMLButtonElement>('.trigger')!
     const panel = shadow(el).querySelector<HTMLElement>('.panel')!
     expect(panel.hidden).toBe(true)
@@ -73,7 +153,7 @@ describe('<mdcu-launcher>', () => {
   })
 
   it('renders the brand badge with the manifest title', () => {
-    const el = mount({ src: '' })
+    const el = mount({ audience: 'staff', src: '' })
     const trigger = shadow(el).querySelector('.trigger')!
     expect(trigger.classList.contains('badge')).toBe(true)
     expect(trigger.querySelector('.badge-full')?.textContent).toBe(BUNDLED_MANIFEST.title)
@@ -81,7 +161,7 @@ describe('<mdcu-launcher>', () => {
   })
 
   it('updates the current site without losing panel behaviour', () => {
-    const el = mount({ src: '', current: 'coop' })
+    const el = mount({ audience: 'staff', src: '', current: 'coop' })
     el.setAttribute('current', 'eiss')
     expect(shadow(el).querySelector('[aria-current="page"]')?.getAttribute('data-id')).toBe('eiss')
     el.show()
@@ -93,7 +173,7 @@ describe('<mdcu-launcher>', () => {
   })
 
   it('lets the host cancel navigation', () => {
-    const el = mount({ src: '' })
+    const el = mount({ audience: 'staff', src: '' })
     el.addEventListener('mdcu-launcher-select', e => e.preventDefault())
     el.show()
     const tile = shadow(el).querySelector<HTMLAnchorElement>('.tile')!

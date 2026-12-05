@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "title": "Faculty of Medicine, Chulalongkorn University",
+  "subtitle": "",
+  "badge": "Student",
+  "groups": [
+    {
+      "id": "student",
+      "label": "Student Union",
+      "color": "amber"
+    }
+  ],
+  "services": [
+    {
+      "id": "feedback",
+      "name": "Exam Feedback",
+      "url": "https://examfeedback.md.chula.ac.th",
+      "description": "Your examination results and reflection forms.",
+      "icon": "chart",
+      "color": "amber"
+    },
+    {
+      "id": "coi",
+      "name": "COI Declaration",
+      "url": "https://precede.aa.md.chula.ac.th/coi-declare",
+      "description": "Conflict-of-interest (COI) declaration form.",
+      "icon": "check",
+      "color": "pink"
+    },
+    {
+      "id": "rollcall",
+      "name": "Rollcall",
+      "url": "https://rollcall.aa.md.chula.ac.th",
+      "description": "Attendance check.",
+      "icon": "qr",
+      "color": "DarkTurquoise"
+    },
+    {
+      "id": "library",
+      "name": "Library",
+      "url": "https://library.md.chula.ac.th",
+      "description": "Academic resources.",
+      "icon": "book",
+      "color": "green"
+    },
+    {
+      "id": "flick",
+      "group": "student",
+      "name": "Flick",
+      "url": "https://flick.docchula.com",
+      "description": "Recorded lectures.",
+      "icon": "video",
+      "color": "indigo"
+    },
+    {
+      "id": "smcu-admin",
+      "group": "student",
+      "name": "SMCU Admin",
+      "url": "https://admin.docchula.com",
+      "description": "Project management and activity transcript.",
+      "icon": "clipboard",
+      "color": "teal"
+    },
+    {
+      "id": "smcu-internal",
+      "group": "student",
+      "name": "SMCU Internal",
+      "url": "https://internal.docchula.com",
+      "description": "Invoice service.",
+      "icon": "receipt",
+      "color": "slate"
+    }
+  ]
+}

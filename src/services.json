@@ -2,6 +2,7 @@
   "version": 1,
   "title": "MDCU Academic Affairs",
   "subtitle": "ฝ่ายวิชาการ คณะแพทยศาสตร์ จุฬาลงกรณ์มหาวิทยาลัย",
+  "badge": "Staff",
   "groups": [
     {
       "id": "precede",

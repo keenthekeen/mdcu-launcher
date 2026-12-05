@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearManifestCache, loadManifest } from '../src/loader'
-import { BUNDLED_MANIFEST, parseManifest } from '../src/manifest'
+import { BUNDLED_MANIFEST, BUNDLED_STUDENT_MANIFEST, parseManifest } from '../src/manifest'
 import bundled from '../src/services.json'
+import bundledStudent from '../src/services-student.json'
 
 const remote = {
   version: 1,
@@ -19,6 +20,13 @@ describe('parseManifest', () => {
   it('accepts the bundled services.json', () => {
     expect(parseManifest(bundled)).toEqual(BUNDLED_MANIFEST)
     expect(BUNDLED_MANIFEST.services.length).toBeGreaterThan(0)
+    expect(BUNDLED_MANIFEST.badge).toBe('Staff')
+  })
+
+  it('accepts the bundled services-student.json', () => {
+    expect(parseManifest(bundledStudent)).toEqual(BUNDLED_STUDENT_MANIFEST)
+    expect(BUNDLED_STUDENT_MANIFEST.services.length).toBeGreaterThan(0)
+    expect(BUNDLED_STUDENT_MANIFEST.badge).toBe('Student')
   })
 
   it('drops invalid entries but keeps valid ones', () => {
@@ -81,6 +89,21 @@ describe('loadManifest', () => {
     const r = await loadManifest('https://slow/services.json', { fetch: fetch as typeof globalThis.fetch, timeout: 20 })
     expect(r.source).toBe('bundled')
     expect(r.error).toMatch(/timed out/)
+  })
+
+  it('uses the student list and fallback for the student audience', async () => {
+    const fetch = json({}, 500)
+    const r = await loadManifest(undefined, { fetch, audience: 'student' })
+    expect(fetch).toHaveBeenCalledWith('https://launcher.aa.md.chula.ac.th/services-student.json', expect.anything())
+    expect(r.manifest).toBe(BUNDLED_STUDENT_MANIFEST)
+  })
+
+  it('keeps a separate result per audience for the same URL', async () => {
+    const fetch = json({}, 500)
+    const staff = await loadManifest('https://h/s.json', { fetch })
+    const student = await loadManifest('https://h/s.json', { fetch, audience: 'student' })
+    expect(staff.manifest).toBe(BUNDLED_MANIFEST)
+    expect(student.manifest).toBe(BUNDLED_STUDENT_MANIFEST)
   })
 
   it('makes no request for an empty src', async () => {

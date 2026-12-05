@@ -30,6 +30,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 const params = new URLSearchParams(location.search)
 const siteId = params.get('site') ?? 'precede'
 const theme = params.get('theme') ?? 'auto'
+const audience = params.get('audience') ?? 'staff'
 const src = params.get('src') // null = the package default URL
 const site = SITES[siteId] ?? SITES.other!
 
@@ -37,9 +38,12 @@ document.documentElement.dataset.theme = theme
 document.title = `${site.name} (mock)`
 
 const launcher = document.createElement('mdcu-launcher') as MdcuLauncherElement
+if (audience === 'staff' || audience === 'student') launcher.setAttribute('audience', audience)
 if (siteId !== 'other') launcher.setAttribute('current', siteId)
 if (theme !== 'auto') launcher.setAttribute('theme', theme)
 if (src !== null) launcher.setAttribute('src', src)
+const logo = params.get('logo')
+if (logo !== null) launcher.setAttribute('logo', logo)
 
 const app = document.getElementById('app')!
 app.innerHTML = `
@@ -68,4 +72,5 @@ launcher.addEventListener('mdcu-launcher-select', e => {
   post({ type: 'select', name: service.name, url: service.url })
 })
 
+if (!launcher.audience) post({ type: 'badge' }) // no menu, so no load event either
 if (params.get('open') === '1') requestAnimationFrame(() => launcher.show({ focus: false }))

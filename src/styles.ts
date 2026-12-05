@@ -3,6 +3,7 @@
  *   --mdcu-launcher-brand    brand color for the mark and the current-site dot
  *   --mdcu-launcher-font     font family (default: inherit from the page)
  *   --mdcu-launcher-z-index  stacking order of the panel when the Popover API is unavailable
+ *   --mdcu-launcher-logo-size  size of the student menu's logo badge (default 36px)
  */
 const LIGHT = `
   --_surface: #ffffff; --_fg: #1b1e28; --_muted: #5d6475; --_line: #dfe2ea;
@@ -40,7 +41,8 @@ button, a { font: inherit; color: inherit; }
   background: color-mix(in srgb, var(--_brand) 7%, var(--_surface)); color: var(--_fg);
   border-radius: 999px; padding: 5px 10px 5px 6px; font-weight: 500; font-size: 13px; line-height: 1.4;
 }
-.badge:hover, .badge[aria-expanded="true"] { background: color-mix(in srgb, var(--_brand) 14%, var(--_surface)); }
+.badge.static { cursor: default; }
+.badge:not(.static):hover, .badge[aria-expanded="true"] { background: color-mix(in srgb, var(--_brand) 14%, var(--_surface)); }
 .chev { width: 14px; height: 14px; color: var(--_muted); transition: transform .15s; }
 .badge[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .badge .badge-short { display: none; }
@@ -49,6 +51,14 @@ button, a { font: inherit; color: inherit; }
   .badge .badge-short { display: inline; }
 }
 @media (max-width: 560px) { .badge .badge-text { display: none; } }
+
+/* ---------- trigger: faculty logo (student menu) ---------- */
+.logo { display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; line-height: 0; }
+.logo img {
+  display: block; width: var(--mdcu-launcher-logo-size, 36px); height: var(--mdcu-launcher-logo-size, 36px);
+  object-fit: contain; transition: transform .15s;
+}
+.logo:hover img, .logo[aria-expanded="true"] img { transform: scale(1.06); }
 
 /* ---------- panel ---------- */
 .panel {
@@ -61,12 +71,12 @@ button, a { font: inherit; color: inherit; }
 .panel:popover-open { display: grid; }
 .panel[hidden] { display: none !important; }
 @keyframes mdcu-pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .panel { animation: none; } .chev { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .panel { animation: none; } .chev, .logo img { transition: none; } }
 
 .head { display: flex; gap: 10px; align-items: center; padding: 2px 4px 10px; border-bottom: 1px solid var(--_line); }
 .head .mark { width: 34px; height: 34px; }
 .head .mark svg { width: 18px; height: 18px; }
-.staff-badge {
+.audience-badge {
   display: inline-block; vertical-align: 1px; margin-left: 6px; padding: 0 6px; border-radius: 999px;
   font-size: 10px; font-weight: 600; line-height: 16px; letter-spacing: .04em; text-transform: uppercase;
   color: var(--_brand); background: color-mix(in srgb, var(--_brand) 12%, transparent);

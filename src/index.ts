@@ -3,10 +3,10 @@ import type { ManifestResult } from './loader'
 
 export { MdcuLauncherElement, defineMdcuLauncher } from './element'
 export type { LauncherToggleDetail, LauncherSelectDetail } from './element'
-export { loadManifest, clearManifestCache, DEFAULT_SERVICES_URL } from './loader'
+export { loadManifest, clearManifestCache, defaultServicesUrl, DEFAULT_SERVICES_URL, DEFAULT_STUDENT_SERVICES_URL, DEFAULT_LOGO_URL } from './loader'
 export type { ManifestResult, ManifestSource, LoadOptions } from './loader'
-export { parseManifest, BUNDLED_MANIFEST, MANIFEST_VERSION } from './manifest'
-export type { LauncherManifest, LauncherService, LauncherGroup } from './manifest'
+export { parseManifest, bundledManifest, BUNDLED_MANIFEST, BUNDLED_STUDENT_MANIFEST, MANIFEST_VERSION } from './manifest'
+export type { LauncherManifest, LauncherService, LauncherGroup, LauncherAudience } from './manifest'
 export { SERVICE_ICONS } from './icons'
 
 // Importing the package registers <mdcu-launcher> (browser only; a no-op during SSR).

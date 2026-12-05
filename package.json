@@ -25,6 +25,7 @@
       "default": "./dist/index.js"
     },
     "./services.json": "./dist/services.json",
+    "./services-student.json": "./dist/services-student.json",
     "./package.json": "./package.json"
   },
   "main": "./dist/index.js",

@@ -13,9 +13,10 @@ COPY . .
 # Builds the library (published as /mdcu-launcher.js), then the static site
 RUN pnpm build
 
-FROM mirror.gcr.io/library/nginx:alpine AS runtime
+# Chainguard's minimal nginx: non-root, no shell or package manager, listens on 8080.
+# Having no shell also means no wget/curl, so the image has no HEALTHCHECK; Traefik and
+# `restart: unless-stopped` cover a crashed container.
+FROM cgr.dev/chainguard/nginx:latest AS runtime
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist-site /usr/share/nginx/html
-EXPOSE 80
-HEALTHCHECK --interval=60s --timeout=5s --start-period=5s --retries=3 \
-  CMD wget -qO- http://localhost:80/services.json || exit 1
+EXPOSE 8080

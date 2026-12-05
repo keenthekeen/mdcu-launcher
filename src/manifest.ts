@@ -1,7 +1,16 @@
-import bundled from './services.json'
+import bundledStaff from './services.json'
+import bundledStudent from './services-student.json'
 
 /** The highest `version` of services.json this build understands. Newer files fall back to the bundled list. */
 export const MANIFEST_VERSION = 1
+
+/** Who a list is for. Each audience has its own services.json and bundled fallback. */
+export type LauncherAudience = 'staff' | 'student'
+
+/** Reads an `audience` attribute value; a missing or unknown value gives null (badge only, no menu). */
+export function toAudience(v: string | null | undefined): LauncherAudience | null {
+  return v === 'staff' || v === 'student' ? v : null
+}
 
 export interface LauncherGroup {
   id: string
@@ -30,6 +39,8 @@ export interface LauncherManifest {
   version: number
   title: string
   subtitle?: string
+  /** Short label next to the panel title, e.g. "Staff" or "Student". */
+  badge?: string
   groups: LauncherGroup[]
   services: LauncherService[]
 }
@@ -89,13 +100,25 @@ export function parseManifest(input: unknown): LauncherManifest | null {
     version,
     title: str(input.title) ?? 'MDCU Academic Affairs',
     subtitle: str(input.subtitle),
+    badge: str(input.badge),
     groups,
     services,
   }
 }
 
-const parsedBundled = parseManifest(bundled)
-if (!parsedBundled) throw new Error('mdcu-launcher: bundled services.json is invalid')
+function bundledOrThrow(input: unknown, file: string): LauncherManifest {
+  const m = parseManifest(input)
+  if (!m) throw new Error(`mdcu-launcher: bundled ${file} is invalid`)
+  return m
+}
 
-/** The list shipped inside the package, used when the hosted services.json cannot be loaded. */
-export const BUNDLED_MANIFEST: LauncherManifest = parsedBundled
+/** The staff list shipped inside the package, used when the hosted services.json cannot be loaded. */
+export const BUNDLED_MANIFEST: LauncherManifest = bundledOrThrow(bundledStaff, 'services.json')
+
+/** The student list shipped inside the package, used when the hosted services-student.json cannot be loaded. */
+export const BUNDLED_STUDENT_MANIFEST: LauncherManifest = bundledOrThrow(bundledStudent, 'services-student.json')
+
+/** The bundled fallback list for an audience. */
+export function bundledManifest(audience: LauncherAudience = 'staff'): LauncherManifest {
+  return audience === 'student' ? BUNDLED_STUDENT_MANIFEST : BUNDLED_MANIFEST
+}
