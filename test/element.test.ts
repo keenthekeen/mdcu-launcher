@@ -78,13 +78,31 @@ describe('<mdcu-launcher>', () => {
     expect(shadow(again).querySelector('.trigger .badge-full')).not.toBeNull()
   })
 
+  it('uses the logo as the text badge\'s mark for the staff menu', () => {
+    const el = mount({ audience: 'staff', src: '' })
+    const mark = shadow(el).querySelector('.trigger .mark')!
+    expect(mark.tagName).toBe('IMG')
+    expect(mark.getAttribute('src')).toBe(DEFAULT_LOGO_URL)
+    expect(shadow(el).querySelector('.trigger .badge-full')).not.toBeNull()
+  })
+
+  it('falls back to the graduation-cap mark when the staff logo fails', () => {
+    const logo = 'https://h/staff-fails.png'
+    const el = mount({ audience: 'staff', src: '', logo })
+    shadow(el).querySelector('.trigger img')!.dispatchEvent(new Event('error'))
+    const mark = shadow(el).querySelector('.trigger .mark')!
+    expect(mark.tagName).toBe('SPAN')
+    expect(mark.querySelector('svg')).not.toBeNull()
+    expect(shadow(el).querySelector('.trigger .badge-full')).not.toBeNull()
+  })
+
   it.each([
     ['the staff menu', { audience: 'staff' }],
-    ['the badge without a menu', {}],
-    ['an empty logo attribute', { audience: 'student', logo: '' }],
-  ])('uses the text badge for %s', (_name, attrs: Record<string, string>) => {
-    const el = mount({ src: '', ...attrs })
-    expect(shadow(el).querySelector('img')).toBeNull()
+    ['the student menu', { audience: 'student' }],
+  ])('uses the text badge with the icon for %s with an empty logo attribute', (_name, attrs: Record<string, string>) => {
+    const el = mount({ src: '', logo: '', ...attrs })
+    expect(shadow(el).querySelector('.trigger img')).toBeNull()
+    expect(shadow(el).querySelector('.trigger span.mark svg')).not.toBeNull()
     expect(shadow(el).querySelector('.trigger .badge-full')).not.toBeNull()
   })
 
@@ -108,7 +126,11 @@ describe('<mdcu-launcher>', () => {
     expect(el.audience).toBeNull()
     const trigger = shadow(el).querySelector('[part="trigger"]')!
     expect(trigger.tagName).toBe('SPAN')
-    expect(trigger.querySelector('.badge-full')?.textContent).toBe(BUNDLED_MANIFEST.title)
+    // Only the logo, which carries the title as its alt text.
+    const img = trigger.querySelector('img')!
+    expect(img.getAttribute('src')).toBe(DEFAULT_LOGO_URL)
+    expect(img.getAttribute('alt')).toBe(BUNDLED_MANIFEST.title)
+    expect(trigger.querySelector('.badge-full')).toBeNull()
     expect(trigger.querySelector('.chev')).toBeNull()
     expect(shadow(el).querySelector('.panel')).toBeNull()
     ;(trigger as HTMLElement).click()
@@ -152,12 +174,26 @@ describe('<mdcu-launcher>', () => {
     expect(panel.hidden).toBe(true)
   })
 
-  it('renders the brand badge with the manifest title', () => {
+  it('renders the staff badge in green without the "MDCU" prefix', () => {
     const el = mount({ audience: 'staff', src: '' })
     const trigger = shadow(el).querySelector('.trigger')!
     expect(trigger.classList.contains('badge')).toBe(true)
-    expect(trigger.querySelector('.badge-full')?.textContent).toBe(BUNDLED_MANIFEST.title)
+    expect(trigger.classList.contains('staff')).toBe(true)
+    expect(BUNDLED_MANIFEST.title).toBe('MDCU Academic Affairs')
+    expect(trigger.querySelector('.badge-full')?.textContent).toBe('Academic Affairs')
+    expect(trigger.querySelector('.badge-short')?.textContent).toBe('Academic Affairs')
+    // The accessible name keeps the full title.
     expect(trigger.getAttribute('aria-label')).toBe(`${BUNDLED_MANIFEST.title} services`)
+  })
+
+  it('falls back to the full-title text badge without a menu when the logo fails', () => {
+    const el = mount({ logo: 'https://h/none-fails.png' })
+    shadow(el).querySelector('.trigger img')!.dispatchEvent(new Event('error'))
+    const trigger = shadow(el).querySelector('.trigger')!
+    expect(trigger.tagName).toBe('SPAN')
+    expect(trigger.classList.contains('staff')).toBe(false)
+    expect(trigger.querySelector('span.mark svg')).not.toBeNull()
+    expect(trigger.querySelector('.badge-full')?.textContent).toBe(BUNDLED_MANIFEST.title)
   })
 
   it('updates the current site without losing panel behaviour', () => {

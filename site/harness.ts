@@ -95,7 +95,7 @@ window.addEventListener('message', e => {
   const d = e.data
   if (d.type === 'badge') {
     status.dataset.kind = ''
-    status.textContent = 'No audience: only the badge shows. There is no menu and no request.'
+    status.textContent = 'No audience: only the logo shows. There is no menu and no request.'
   } else if (d.type === 'load') {
     const file = listFile()
     const where = state.src === 'production' ? defaultServicesUrl(toAudience(state.audience) ?? 'staff') : state.src === 'hosted' ? `the hosted ${file}` : ''

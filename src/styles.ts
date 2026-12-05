@@ -32,17 +32,22 @@ button, a { font: inherit; color: inherit; }
 
 .mark { width: 22px; height: 22px; border-radius: 50%; background: var(--_brand); color: #fff; display: grid; place-items: center; flex: none; }
 .mark svg { width: 12px; height: 12px; }
+.mark-logo { display: block; background: none; object-fit: contain; }
 
 /* ---------- trigger: brand badge; the text hides on phones ---------- */
 .trigger { cursor: pointer; margin: 0; }
 .badge {
+  --_badge: var(--_brand);
   display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
-  border: 1px solid color-mix(in srgb, var(--_brand) 35%, var(--_line));
-  background: color-mix(in srgb, var(--_brand) 7%, var(--_surface)); color: var(--_fg);
+  border: 1px solid color-mix(in srgb, var(--_badge) 35%, var(--_line));
+  background: color-mix(in srgb, var(--_badge) 7%, var(--_surface)); color: var(--_fg);
   border-radius: 999px; padding: 5px 10px 5px 6px; font-weight: 500; font-size: 13px; line-height: 1.4;
 }
+/* The staff menu's badge is green. */
+.badge.staff { --_badge: var(--_green); }
+.badge .mark:not(.mark-logo) { background: var(--_badge); }
 .badge.static { cursor: default; }
-.badge:not(.static):hover, .badge[aria-expanded="true"] { background: color-mix(in srgb, var(--_brand) 14%, var(--_surface)); }
+.badge:not(.static):hover, .badge[aria-expanded="true"] { background: color-mix(in srgb, var(--_badge) 14%, var(--_surface)); }
 .chev { width: 14px; height: 14px; color: var(--_muted); transition: transform .15s; }
 .badge[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .badge .badge-short { display: none; }
@@ -58,7 +63,8 @@ button, a { font: inherit; color: inherit; }
   display: block; width: var(--mdcu-launcher-logo-size, 36px); height: var(--mdcu-launcher-logo-size, 36px);
   object-fit: contain; transition: transform .15s;
 }
-.logo:hover img, .logo[aria-expanded="true"] img { transform: scale(1.06); }
+.logo.static { cursor: default; }
+.logo:not(.static):hover img, .logo[aria-expanded="true"] img { transform: scale(1.06); }
 
 /* ---------- panel ---------- */
 .panel {

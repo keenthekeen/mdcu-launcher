@@ -6,14 +6,14 @@ A shared service menu for MDCU Academic Affairs web apps, as a framework-free **
 - **One list per audience, hosted centrally.** Staff and students get separate menus. The element requests `services.json` (staff) or `services-student.json` (students) from the launcher site, so adding or renaming a service doesn't need a release of every app.
 - **Browser cache, then a fallback.** The request goes through the normal HTTP cache (nginx sends `Cache-Control` and `ETag`). If it fails for any reason (offline, CORS, 4xx/5xx, timeout, invalid JSON, a newer schema), the element keeps the list bundled into the package, which it shows from the first paint anyway.
 
-It renders option A from the design mockups: a brand badge for the site header, usually next to the user menu. Below 560px the text hides, leaving the mark and chevron. The panel lines up with the badge's right edge and flips above it when there's no room below. The student menu shows the faculty logo in place of the text badge, and falls back to the text badge if the logo can't load.
+It renders option A from the design mockups: a brand badge for the site header, usually next to the user menu. Below 560px the text hides, leaving the mark and chevron. The panel lines up with the badge's right edge and flips above it when there's no room below. The student menu, and the element without an audience, show the faculty logo alone; the staff menu shows the logo in place of the graduation-cap icon, next to the text. If the logo can't load, the text badge with the icon shows instead. With `audience="staff"`, the badge is green and reads "Academic Affairs" (the title without its "MDCU" prefix; screen readers still hear the full title).
 
-The menu only appears when the element has an `audience` (`staff` or `student`). Without one, it shows only the badge, which suits pages where the user's role isn't known yet, such as a sign-in page:
+The menu only appears when the element has an `audience` (`staff` or `student`). Without one, it shows only the faculty logo, which suits pages where the user's role isn't known yet, such as a sign-in page:
 
 ```html
 <mdcu-launcher audience="staff"></mdcu-launcher>    <!-- staff menu -->
 <mdcu-launcher audience="student"></mdcu-launcher>  <!-- student menu -->
-<mdcu-launcher></mdcu-launcher>                     <!-- badge only -->
+<mdcu-launcher></mdcu-launcher>                     <!-- logo only, no menu -->
 ```
 
 ## Install
@@ -114,19 +114,19 @@ vue: { compilerOptions: { isCustomElement: tag => tag === 'mdcu-launcher' } },
 
 ### Content Security Policy
 
-Sites with a CSP (EISS uses `nuxt-security`) must allow the request: add the launcher origin to `connect-src`, e.g. `https://launcher.aa.md.chula.ac.th`. If it's blocked, the element just uses the bundled list. Student sites also need the origin in `img-src` for the faculty logo, or they get the text badge. If you load `mdcu-launcher.js` from the launcher site, add the origin to `script-src` too.
+Sites with a CSP (EISS uses `nuxt-security`) must allow the request: add the launcher origin to `connect-src`, e.g. `https://launcher.aa.md.chula.ac.th`. If it's blocked, the element just uses the bundled list. Add it to `img-src` too for the faculty logo; without it, the badge shows the graduation-cap icon instead. If you load `mdcu-launcher.js` from the launcher site, add the origin to `script-src` too.
 
 ## Attributes
 
 | Attribute | Default | |
 |---|---|---|
-| `audience` | none | Which menu to show: `staff` (`services.json`) or `student` (`services-student.json`). Set it from the signed-in user's role. **Without it (or with any other value), only the badge shows: no chevron, no menu, no request.** Changing it at runtime switches the menu. |
+| `audience` | none | Which menu to show: `staff` (`services.json`) or `student` (`services-student.json`). Set it from the signed-in user's role. **Without it (or with any other value), only the faculty logo shows: no menu, no request.** Changing it at runtime switches the menu. |
 | `current` | auto | Id of the service this page belongs to (`precede`, `feedback`, `coop`, `rollcall`, `eiss`, `ttbl`, `kb`). If omitted, the element matches `location.host` against service URLs. |
 | `src` | `https://launcher.aa.md.chula.ac.th/services.json`, or `services-student.json` for students | Where to fetch the list. An empty value (`src=""`) makes no request and uses the bundled list. |
 | `align` | `end` | Which edge of the badge the panel lines up with: `end` (right) or `start` (left). |
 | `theme` | `auto` | `auto` follows `prefers-color-scheme`; `light` or `dark` forces one, e.g. to follow a site's own theme toggle. |
 | `target` | `_blank` | Link target for services. Defaults to a new tab; use `_self` to open in the same tab. |
-| `logo` | `https://launcher.aa.md.chula.ac.th/mdcu.webp` | Student menu only: the image shown in place of the text badge. If it fails to load, the text badge shows instead (and the element doesn't retry that URL on the page). An empty value (`logo=""`) keeps the text badge. |
+| `logo` | `https://launcher.aa.md.chula.ac.th/mdcu.webp` | The faculty logo. The student menu and the element without an audience show it alone, in place of the text badge; the staff menu shows it in place of the graduation-cap icon. If it fails to load, the text badge with the icon shows instead (and the element doesn't retry that URL on the page). An empty value (`logo=""`) always uses the text badge with the icon. |
 
 ## Styling
 
@@ -157,7 +157,7 @@ el.manifest                // the list in use
 el.source                  // 'remote' | 'bundled'
 el.loadError               // why the hosted list wasn't used, if a fetch failed
 el.currentService
-el.audience                // 'staff' | 'student' | null (badge only)
+el.audience                // 'staff' | 'student' | null (logo only, no menu)
 
 el.addEventListener('mdcu-launcher-load', e => e.detail)    // { manifest, source, error? }
 el.addEventListener('mdcu-launcher-toggle', e => e.detail)  // { open }

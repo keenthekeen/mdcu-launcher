@@ -41,14 +41,15 @@ const Base = (typeof HTMLElement === 'undefined' ? class {} : HTMLElement) as ty
  * `<mdcu-launcher>`: a menu of MDCU Academic Affairs services, opened from a brand badge.
  *
  * Attributes:
- * - `audience` staff | student: which service list to show; when missing (or unknown), only the badge shows, with no menu
+ * - `audience` staff | student: which service list to show; when missing (or unknown), only the logo shows, with no menu
  * - `current`  id of the service this page belongs to; auto-detected from the hostname when omitted
  * - `src`      URL of the list; defaults to the audience's hosted list, and an empty value skips the request and uses the bundled list
  * - `align`    end (default) | start: which edge of the badge the panel lines up with
  * - `theme`    auto (default) | light | dark
  * - `target`   link target for services; defaults to _blank (new tab)
- * - `logo`     image shown instead of the text badge for the student menu; defaults to the hosted faculty logo,
- *              and an empty value keeps the text badge. If the image fails to load, the text badge shows.
+ * - `logo`     faculty logo URL; defaults to the hosted one. The student menu and the element without an audience
+ *              show it instead of the text badge; the staff menu shows it in place of the badge's icon. An empty
+ *              value, or an image that fails to load, gives the text badge with the graduation-cap icon.
  *
  * Events: `mdcu-launcher-load`, `mdcu-launcher-toggle`, and the cancelable `mdcu-launcher-select`.
  */
@@ -184,38 +185,55 @@ export class MdcuLauncherElement extends Base {
     this.#renderPanel()
   }
 
-  /** The logo to try for this element, or '' for the text badge. Only the student menu uses one. */
+  /** The logo to try, or '' when it is turned off (`logo=""`) or already failed on this page. */
   #logoUrl(): string {
-    if (this.audience !== 'student') return ''
-    return this.getAttribute('logo') ?? DEFAULT_LOGO_URL
+    const logo = this.getAttribute('logo') ?? DEFAULT_LOGO_URL
+    return failedLogos.has(logo) ? '' : logo
   }
 
+  /**
+   * Draws the trigger. With a working logo, the student menu and the badge without a menu
+   * show just the logo, and the staff menu's text badge shows it as its mark. If the logo
+   * fails to load, the trigger is drawn again without it: the text badge with the
+   * graduation-cap mark.
+   */
   #renderTrigger(): void {
     const t = this.#trigger
     const title = this.#manifest.title
     const menu = !!this.#panel
-    const logo = menu ? this.#logoUrl() : ''
-    if (logo && !failedLogos.has(logo)) {
-      // A plain <img> (no crossorigin), so it loads even where the server sends no CORS headers.
-      t.className = 'trigger logo'
-      t.setAttribute('aria-label', `${title} services`)
+    const logo = this.#logoUrl()
+    // A plain <img> (no crossorigin), so it loads even where the server sends no CORS headers.
+    const img = (cls: string, size: number, alt = '') =>
+      `<img class="${cls}" src="${esc(logo)}" alt="${esc(alt)}" width="${size}" height="${size}" decoding="async">`
+
+    if (logo && (this.audience === 'student' || !menu)) {
+      t.className = `trigger logo${menu ? '' : ' static'}`
       t.title = title
-      t.innerHTML = `<img src="${esc(logo)}" alt="" width="36" height="36" decoding="async">`
-      const img = t.querySelector('img')!
-      img.addEventListener('error', () => {
-        failedLogos.add(logo)
-        if (img.isConnected) {
-          this.#renderTrigger()
-          if (this.#open) this.#position()
-        }
-      }, { once: true })
-      return
+      // Without a menu there is no button label, so the image itself carries the title.
+      t.innerHTML = img('logo-img', 36, menu ? '' : title)
+    } else {
+      t.removeAttribute('title')
+      // The staff menu's badge is green and drops the "MDCU" prefix: "Academic Affairs". That
+      // is short enough for medium screens, so it has no abbreviated form. The accessible name
+      // below keeps the full title.
+      const staff = menu && this.audience === 'staff'
+      const text = staff ? title.replace(/^MDCU\s+/i, '') : title
+      const short = staff ? text : shortTitle(title)
+      t.className = `trigger badge${staff ? ' staff' : ''}${menu ? '' : ' static'}`
+      const mark = logo ? img('mark mark-logo', 22) : `<span class="mark">${UI_ICONS.cap}</span>`
+      t.innerHTML = `${mark}<span class="badge-text"><span class="badge-full">${esc(text)}</span><span class="badge-short">${esc(short)}</span></span>${menu ? UI_ICONS.chev : ''}`
     }
-    t.removeAttribute('title')
-    t.className = menu ? 'trigger badge' : 'trigger badge static'
-    // The button needs a name for when its text hides on phones; the static badge is plain text.
+    // The button needs a name for when its text hides on phones (or there is only the logo);
+    // the static badge is plain text.
     if (menu) t.setAttribute('aria-label', `${title} services`)
-    t.innerHTML = `<span class="mark">${UI_ICONS.cap}</span><span class="badge-text"><span class="badge-full">${esc(title)}</span><span class="badge-short">${esc(shortTitle(title))}</span></span>${menu ? UI_ICONS.chev : ''}`
+
+    t.querySelector('img')?.addEventListener('error', e => {
+      failedLogos.add(logo)
+      if ((e.target as HTMLImageElement).isConnected) {
+        this.#renderTrigger()
+        if (this.#open) this.#position()
+      }
+    }, { once: true })
   }
 
   #renderPanel(): void {
