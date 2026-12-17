@@ -7,6 +7,7 @@ const here = import.meta.dirname
 const LISTS = ['services.json', 'services-student.json']
 const LIB = resolve(here, 'dist/index.js')
 const LOGO = resolve(here, 'site/mdcu.webp')
+const EMPTY_ENTRY = 'virtual:empty-entry'
 
 // CORS allowlist; each "*" is one DNS label. Keep in sync with the map in nginx.conf.
 // On the dev server, Vite's own CORS also stays on and allows any localhost origin
@@ -31,7 +32,7 @@ function setCors(req: { headers: Record<string, string | string[] | undefined> }
 }
 
 /**
- * Publishes the launcher's static files next to the test page:
+ * Publishes the launcher's static files (the dev server also serves the test page, which is not part of the production build):
  * - /services.json          the hosted staff list (from src/services.json)
  * - /services-student.json  the hosted student list (from src/services-student.json)
  * - /mdcu.webp              the faculty logo, the student menu's badge (from site/mdcu.webp)
@@ -59,7 +60,16 @@ function launcherStatic(): Plugin {
         res.end(readFileSync(LOGO))
       })
     },
-    generateBundle() {
+    // The production build has no page of its own: an empty virtual entry keeps Vite happy
+    // and is dropped from the output, so only the static files below are published.
+    resolveId(id) {
+      return id === EMPTY_ENTRY ? id : null
+    },
+    load(id) {
+      return id === EMPTY_ENTRY ? '' : null
+    },
+    generateBundle(_options, bundle) {
+      for (const key of Object.keys(bundle)) delete bundle[key]
       for (const file of LISTS) this.emitFile({ type: 'asset', fileName: file, source: readFileSync(resolve(here, 'src', file)) })
       this.emitFile({ type: 'asset', fileName: 'mdcu.webp', source: readFileSync(LOGO) })
       if (existsSync(LIB)) {
@@ -71,7 +81,8 @@ function launcherStatic(): Plugin {
   }
 }
 
-// Static site: the test page plus the hosted lists, served by nginx (see Dockerfile).
+// Static site: the hosted lists, logo and library bundle, served by nginx (see Dockerfile).
+// The test page (site/index.html, `pnpm dev` only) is deliberately left out of the build.
 export default defineConfig({
   root: 'site',
   publicDir: false,
@@ -80,10 +91,7 @@ export default defineConfig({
     outDir: resolve(here, 'dist-site'),
     emptyOutDir: true,
     rollupOptions: {
-      input: {
-        index: resolve(here, 'site/index.html'),
-        frame: resolve(here, 'site/frame.html'),
-      },
+      input: EMPTY_ENTRY,
     },
   },
 })

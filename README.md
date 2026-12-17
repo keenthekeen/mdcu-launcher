@@ -207,14 +207,14 @@ Invalid entries are dropped one at a time. If no valid service is left, the elem
 
 ```bash
 pnpm install
-pnpm dev          # test page at http://localhost:5173 (mock host app, every site, fallback cases)
+pnpm dev          # test page (development only) at http://localhost:5173 (mock host app, every site, fallback cases)
 pnpm test         # vitest + jsdom
 pnpm typecheck
 pnpm build        # build:lib (dist/, the npm package) then build:site (dist-site/, the static site)
-pnpm preview      # serve dist-site/
+pnpm preview      # serve dist-site/ (static files only, no test page)
 ```
 
-The test page loads a mock host app in an iframe, so phone width and fixed positioning behave as on a real site. It can switch between sites, themes and data sources ("Broken URL" checks the fallback), and it prints the embed snippet for the current settings.
+The test page is for local development and is not part of the production build or Docker image. It loads a mock host app in an iframe, so phone width and fixed positioning behave as on a real site. It can switch between sites, themes and data sources ("Broken URL" checks the fallback), and it prints the embed snippet for the current settings.
 
 ## Deploy the launcher site (Portainer + Traefik)
 
@@ -225,7 +225,6 @@ The Docker image builds everything and serves `dist-site/` with [Chainguard's ng
 | `/services.json`, `/services-student.json` | CORS (allowlist), `Cache-Control: public, max-age=3600, stale-while-revalidate=86400, stale-if-error=604800`, ETag |
 | `/mdcu.webp` | CORS (allowlist), `Cross-Origin-Resource-Policy: cross-origin`, 1 day cache |
 | `/mdcu-launcher.js` | CORS (allowlist), 1 hour cache |
-| `/`, `/frame.html` | The test page |
 
 CORS is limited to these origins (each `*` is one subdomain level, so `https://*.md.chula.ac.th` doesn't cover `precede.aa.md.chula.ac.th`, which has its own entry):
 
@@ -239,7 +238,7 @@ An allowed origin gets its own origin back in `Access-Control-Allow-Origin` (wit
 DOMAIN=launcher.aa.md.chula.ac.th docker compose up -d --build
 ```
 
-The compose file expects the external `web` network and the `addSecurityHeaders@file` middleware, as in the other apps. If that middleware sends `X-Frame-Options: DENY` or `frame-ancestors 'none'`, the test page's iframe (same origin) won't load; `SAMEORIGIN` is fine. It doesn't affect `services.json`.
+The compose file expects the external `web` network and the `addSecurityHeaders@file` middleware, as in the other apps. If that middleware sends `X-Frame-Options: DENY` or `frame-ancestors 'none'`, `services.json` is unaffected.
 
 If the site is deployed somewhere other than `launcher.aa.md.chula.ac.th`, change `DEFAULT_SERVICES_URL`, `DEFAULT_STUDENT_SERVICES_URL` and `DEFAULT_LOGO_URL` in [src/loader.ts](src/loader.ts), or set `src` and `logo` on each element.
 
